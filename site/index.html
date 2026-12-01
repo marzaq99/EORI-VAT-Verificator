@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EORI VAT Verificator</title>
@@ -151,11 +150,11 @@ footer{margin-top:12px;font-size:12px;color:var(--muted)}
 <body>
 <header class="top">
   <!-- LOGO SLOT: replace the <svg> below with <img src="your-logo.png" alt="Bellereaux" height="28"> -->
-  <svg class="logo" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2.8 4.5 5.8v5.5c0 4.6 3.1 8.2 7.5 9.9 4.4-1.7 7.5-5.3 7.5-9.9V5.8L12 2.8Zm-3.2 9.2 2.4 2.4 4.2-4.6"/></svg>
+  <svg class="logo" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2.8 4.5 5.8v5.5c0 4.6 3.1 8.2 7.5 9.9 4.4-1.7 7.5-5.3 7.5-9.9V5.8L12 2.8Zm-3.2 9.2 2.4 2.4 4.2-4.6"></path></svg>
   <span>EORI VAT Verificator</span>
 </header>
 <main>
-  <section class="panel-floatable" id="floatingPanel" aria-label="EORI and VAT verification panel">
+  <section class="panel-floatable" id="floatingPanel" aria-label="EORI and VAT verification panel" style="z-index: 100; width: 397px; height: 675px; left: 269px; top: 74px; transform: none;">
     <div class="panel-titlebar" id="panelHandle" tabindex="0" aria-label="Drag to move the verification panel">
       <span>Verification</span>
       <span class="drag-dots" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></span>
@@ -168,15 +167,15 @@ footer{margin-top:12px;font-size:12px;color:var(--muted)}
         <button id="clear" type="button" class="secondary">Clear</button>
       </div>
       <div class="cards">
-        <section class="card" id="cardEori" aria-labelledby="hEori"><div class="strip"></div><h2 id="hEori">EORI</h2><div class="badge" id="bEori" role="status" aria-live="polite">N/A</div>
-          <div class="hint" id="hintEori" hidden></div>
+        <section class="card" id="cardEori" aria-labelledby="hEori"><div class="strip"></div><h2 id="hEori">EORI</h2><div class="badge" id="bEori" role="status" aria-live="polite">●  N/A</div>
+          <div class="hint" id="hintEori" hidden=""></div>
           <div class="field"><span class="lbl">NUMBER</span><button type="button" class="val num" id="nEori" title="Click to copy"></button></div>
           <div class="field"><span class="lbl">NAME</span><button type="button" class="val" id="nmEori" title="Click to copy"></button></div>
           <div class="field"><span class="lbl">ADDRESS</span><button type="button" class="val" id="adEori" title="Click to copy"></button></div>
           <div class="source"><a href="https://ec.europa.eu/taxation_customs/dds2/eos/eori_validation.jsp?Lang=fr" target="_blank" rel="noopener">European Commission – EOS EORI validation</a></div>
         </section>
-        <section class="card" id="cardVat" aria-labelledby="hVat"><div class="strip"></div><h2 id="hVat">VAT</h2><div class="badge" id="bVat" role="status" aria-live="polite">N/A</div>
-          <div class="hint" id="hintVat" hidden></div>
+        <section class="card" id="cardVat" aria-labelledby="hVat"><div class="strip"></div><h2 id="hVat">VAT</h2><div class="badge" id="bVat" role="status" aria-live="polite">●  N/A</div>
+          <div class="hint" id="hintVat" hidden=""></div>
           <div class="field"><span class="lbl">NUMBER</span><button type="button" class="val num" id="nVat" title="Click to copy"></button></div>
           <div class="field"><span class="lbl">NAME</span><button type="button" class="val" id="nmVat" title="Click to copy"></button></div>
           <div class="field"><span class="lbl">ADDRESS</span><button type="button" class="val" id="adVat" title="Click to copy"></button></div>
@@ -287,6 +286,7 @@ async function checkVat(raw) {
     const { d, code } = await resilient("Vat", "vat", v);
     if (code) return unavailable("Vat", v, code);
     const addr = blank((d.address || "").replace(/\\n/g, "\n")), name = blank(d.name);
+    if (typeof d.valid === "boolean") window.VerificationHistory?.record("VAT", v, d.valid, d, name, addr);
     if (d.valid === true) paint("Vat", "ok", "VALID", v, name, addr, hint);
     else if (d.valid === false) paint("Vat", "bad", "INVALID", v, name, addr, hint);
     else paint("Vat", "warn", "UNKNOWN", v, name, blank(d.message) || addr, hint);
@@ -305,6 +305,8 @@ async function checkEori(raw) {
     if (code) return unavailable("Eori", e, code);
     const addr = [blank(d.street), [blank(d.pc), blank(d.city)].join(" ").trim(), blank(d.country)].filter(Boolean).join("\n");
     const name = blank(d.name);
+    const verdict = String(d.status);
+    if (verdict === "0" || verdict === "1") window.VerificationHistory?.record("EORI", e, verdict === "0", d, name, addr);
     if (d.status === "0" || d.status === 0) paint("Eori", "ok", "VALID", e, name, addr);
     else if (d.status === "1" || d.status === 1) paint("Eori", "bad", "INVALID", e, name, addr);
     else paint("Eori", "warn", (d.statusDescr || "UNKNOWN").toUpperCase().slice(0, 20), e, name, addr || d.statusDescr);
@@ -457,7 +459,7 @@ window.addEventListener("resize", () => {
 #pdfPanel[hidden]{display:none}
 .panel-close{height:28px;padding:0 10px;background:transparent;font-size:16px}
 .panel-close:hover{background:rgba(255,255,255,.2)}
-.tool-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:none}
+.tool-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:none}
 .tool-tabs button{height:auto;min-height:48px;padding:6px 4px;font-size:12px;background:var(--card);color:var(--text);border:1px solid var(--line)}
 .tool-tabs button:hover{background:var(--well)}
 .tool-tabs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -474,6 +476,12 @@ window.addEventListener("resize", () => {
 .file-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .file-list li{display:flex;align-items:center;gap:8px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:grab}
 .file-list li.dragging{opacity:.4}
+.file-preview{width:78px;height:104px;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line);border-radius:4px;background:#fff}
+.file-preview canvas{display:block;max-width:100%;max-height:100%;object-fit:contain}
+.file-details{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.file-details .file-name{flex:none}
+.file-pages{font-size:11px;color:var(--muted)}
+.file-pages.loading{font-style:italic}
 .file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .file-size{flex:none;font-size:12px;color:var(--muted)}
 .file-list button{flex:none;height:28px;width:28px;padding:0;background:var(--well);color:var(--text);border:1px solid var(--line)}
@@ -483,47 +491,77 @@ window.addEventListener("resize", () => {
 .pdf-status{margin:0;font-size:13px;color:var(--muted);flex:none}
 .pdf-status.ok{color:var(--okfg)}
 .pdf-status.bad{color:var(--badfg)}
+.mandate-box{flex:none}
+.mandate-box[hidden]{display:none}
+.mandate-dest{flex:none;margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:8px}
+.mandate-dest[hidden]{display:none}
+.dest{padding:10px;background:var(--card);border:1px solid var(--line);border-radius:6px}
+.dest:has(input:checked){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.dest label{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;letter-spacing:0;color:var(--text);cursor:pointer}
+.dest label input{flex:none;width:17px;height:17px;margin:0;accent-color:var(--accent)}
+.dest code{display:block;margin:6px 0;font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.dest-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.dest-row button{height:28px;padding:0 10px;font-size:12px}
+.dest-state{flex:1 1 100%;font-size:12px;color:var(--warnfg)}
+.dest-state.ok{color:var(--okfg)}
+#pdfStatus{white-space:pre-line}
 @media(max-width:640px){
+  .tool-tabs{grid-template-columns:repeat(3,1fr)}
   #pdfPanel{width:auto;height:auto;min-width:0;min-height:0;margin:14px 16px}
   #pdfPanel .panel-titlebar{display:flex;cursor:default;border-radius:8px}
   #pdfPanel .panel-content{padding:12px 0}
+  .file-list li{gap:6px;padding:6px}
+  .file-preview{width:62px;height:84px}
+  .file-list button{width:26px;height:26px}
 }
 </style>
 
-<section class="panel-floatable" id="pdfPanel" aria-label="PDF tools panel" hidden>
+<section class="panel-floatable" id="pdfPanel" aria-label="PDF tools panel" style="z-index: 101;">
   <div class="panel-titlebar" id="pdfHandle">
     <span>PDF Tools</span>
-    <button type="button" class="panel-close" id="pdfClose" aria-label="Close PDF tools">&#10005;</button>
+    <button type="button" class="panel-close" id="pdfClose" aria-label="Close PDF tools">✕</button>
   </div>
   <div class="panel-content" id="pdfBody">
     <div class="tool-tabs" id="toolTabs"></div>
-    <div class="dropzone" id="dropzone" role="button" tabindex="0">
-      <strong id="dropTitle"></strong>
-      <span id="dropHelp"></span>
+    <div class="mandate-box" id="mandateNameBox" hidden="">
+      <label for="mandateName">FILE NAME</label><input id="mandateName" placeholder="e.g. company name" autocomplete="off" spellcheck="false" maxlength="150">
     </div>
-    <input type="file" id="pdfInput" hidden>
-    <div class="split-options" id="splitOptions" hidden>
-      <div><label for="splitStart">Start page</label><input id="splitStart" type="number" min="1" step="1" value="1" inputmode="numeric" disabled></div>
-      <div><label for="splitEnd">End page</label><input id="splitEnd" type="number" min="1" step="1" inputmode="numeric" disabled></div>
+    <div class="dropzone" id="dropzone" role="button" tabindex="0">
+      <strong id="dropTitle">Drag &amp; drop PDF files here</strong>
+      <span id="dropHelp">or click to choose. Add at least 2 files, then drag them into order.</span>
+    </div>
+    <input type="file" id="pdfInput" hidden="" accept=".pdf" multiple="">
+    <div class="split-options" id="splitOptions" hidden="">
+      <div><label for="splitStart">Start page</label><input id="splitStart" type="number" min="1" step="1" value="1" inputmode="numeric" disabled=""></div>
+      <div><label for="splitEnd">End page</label><input id="splitEnd" type="number" min="1" step="1" inputmode="numeric" disabled=""></div>
       <p class="pdf-status" id="splitPageHint" aria-live="polite">Select a PDF to see its page count.</p>
     </div>
     <ul class="file-list" id="fileList"></ul>
+    <fieldset class="mandate-dest" id="mandateDest" hidden="">
+      <legend class="lbl">SAVE TO (choose one or both)</legend>
+    </fieldset>
     <div class="pdf-actions">
-      <button type="button" id="pdfRun" disabled></button>
+      <button type="button" id="pdfRun" disabled="">Merge PDFs</button>
       <button type="button" id="pdfReset" class="secondary">Clear</button>
     </div>
+    <p class="pdf-status" id="mandateHint" aria-live="polite" hidden=""></p>
     <p class="pdf-status" id="pdfStatus" role="status" aria-live="polite"></p>
-    <p class="pdf-status">Your files stay on your computer: nothing is uploaded.</p>
+    <p class="pdf-status" id="pdfPrivacy">Your files stay on your computer: nothing is uploaded.</p>
   </div>
 </section>
 
 <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" integrity="sha512-z8IYLHO8bTgFqj+yrPyIJnzBDf7DDhWwiEsk4sY+Oe6J2M+WQequeGS7qioI5vT6rXgVRb4K1UVQC5ER7MKzKQ==" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
 <script>
 (() => {
   const el = id => document.getElementById(id);
   const panel = el("pdfPanel"), handle = el("pdfHandle"), zone = el("dropzone"), input = el("pdfInput");
   const list = el("fileList"), runBtn = el("pdfRun"), statusLine = el("pdfStatus");
   const splitStart = el("splitStart"), splitEnd = el("splitEnd");
+  const previewCache = new WeakMap();
+  if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
 
   // ===== TOOLS: each new tool is added here =====
   const TOOLS = {
@@ -545,7 +583,13 @@ window.addEventListener("resize", () => {
       help: "or click to choose. Supported formats: JPG and PNG.",
       button: "Create PDF", run: imagesToPdf
     },
-    word:  { label: "Word to PDF", ready: false }
+    word:  { label: "Word to PDF", ready: false },
+    mandate: {
+      label: "Mandates", ready: true, accept: [".pdf"], multiple: false, minFiles: 1,
+      title: "Drag & drop the mandate PDF here",
+      help: "or click to choose. One PDF at a time.",
+      button: "Save PDF", run: saveMandate
+    }
   };
 
   let current = "merge", files = [], working = false, dragIndex = null, splitPageCount = null, splitLoadId = 0;
@@ -565,6 +609,10 @@ window.addEventListener("resize", () => {
     el("dropHelp").textContent = tool.help;
     runBtn.textContent = tool.button;
     document.querySelectorAll("#toolTabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === key));
+    el("mandateNameBox").hidden = el("mandateDest").hidden = key !== "mandate";
+    el("pdfPrivacy").textContent = key === "mandate"
+      ? "Nothing is uploaded: the PDF is copied directly into the folder(s) you select. Your original file is not moved."
+      : "Your files stay on your computer: nothing is uploaded.";
     say("");
     render();
     refreshSplitPageCount();
@@ -631,7 +679,26 @@ window.addEventListener("resize", () => {
       const info = document.createElement("span");
       info.className = "file-size";
       info.textContent = size(file.size);
-      li.append(name, info,
+      if (current === "merge") {
+        const previewBox = document.createElement("div");
+        previewBox.className = "file-preview";
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        canvas.setAttribute("aria-label", "First page preview of " + file.name);
+        const pages = document.createElement("span");
+        pages.className = "file-pages loading";
+        pages.textContent = "Loading preview...";
+        previewBox.appendChild(canvas);
+        const details = document.createElement("div");
+        details.className = "file-details";
+        details.append(name, pages);
+        li.append(previewBox, details, info);
+        renderPreview(file, canvas, pages);
+      } else {
+        li.append(name, info);
+      }
+      li.append(
         smallButton("↑", "Move up", () => move(i, i - 1), i === 0),
         smallButton("↓", "Move down", () => move(i, i + 1), i === files.length - 1),
         smallButton("✕", "Remove", () => {
@@ -659,7 +726,73 @@ window.addEventListener("resize", () => {
       list.appendChild(li);
     });
     updateSplitControls();
-    runBtn.disabled = working || files.length < TOOLS[current].minFiles || (current === "split" && !validSplitRange());
+    runBtn.disabled = working || files.length < TOOLS[current].minFiles || (current === "split" && !validSplitRange()) || (current === "mandate" && !mandateReady());
+    updateMandateHint();
+  }
+
+  function updateMandateHint() {
+    const hint = el("mandateHint");
+    if (current !== "mandate") { hint.hidden = true; return; }
+    const chosen = DESTINATIONS.filter(d => d.check.checked);
+    const missing = [];
+    if (!files.length) missing.push("drop the PDF");
+    if (!mandateFileName()) missing.push("enter the file name");
+    if (!chosen.length) missing.push("tick at least one folder under SAVE TO");
+    else if (chosen.some(d => !d.handle)) missing.push("link every ticked folder");
+    hint.hidden = !missing.length || working;
+    hint.textContent = missing.length ? "To enable Save PDF: " + missing.join(", ") + "." : "";
+  }
+
+  function renderPreview(file, canvas, label) {
+    let preview = previewCache.get(file);
+    if (!preview) {
+      preview = (async () => {
+        if (!window.pdfjsLib) throw new Error("Preview library did not load");
+        const loadingTask = pdfjsLib.getDocument({ data: await file.arrayBuffer() });
+        let documentProxy;
+        try {
+          documentProxy = await loadingTask.promise;
+          const page = await documentProxy.getPage(1);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const outputScale = Math.min(window.devicePixelRatio || 1, 2);
+          const scale = Math.min(72 / baseViewport.width, 98 / baseViewport.height) * outputScale;
+          const viewport = page.getViewport({ scale });
+          const thumbnail = document.createElement("canvas");
+          thumbnail.width = Math.ceil(viewport.width);
+          thumbnail.height = Math.ceil(viewport.height);
+          await page.render({ canvasContext: thumbnail.getContext("2d"), viewport }).promise;
+          return {
+            image: thumbnail.toDataURL("image/png"),
+            width: thumbnail.width,
+            height: thumbnail.height,
+            pageCount: documentProxy.numPages
+          };
+        } finally {
+          if (documentProxy) await documentProxy.destroy();
+          else await loadingTask.destroy();
+        }
+      })();
+      previewCache.set(file, preview);
+    }
+
+    preview.then(result => {
+      if (!canvas.isConnected) return;
+      const image = new Image();
+      image.onload = () => {
+        if (!canvas.isConnected) return;
+        canvas.width = result.width;
+        canvas.height = result.height;
+        canvas.getContext("2d").drawImage(image, 0, 0);
+      };
+      image.onerror = () => { label.textContent = "Preview unavailable"; };
+      image.src = result.image;
+      label.classList.remove("loading");
+      label.textContent = result.pageCount + (result.pageCount === 1 ? " page" : " pages");
+    }).catch(() => {
+      if (!canvas.isConnected) return;
+      label.classList.remove("loading");
+      label.textContent = "Preview unavailable";
+    });
   }
 
   function validSplitRange() {
@@ -733,6 +866,7 @@ window.addEventListener("resize", () => {
   el("pdfReset").addEventListener("click", () => {
     if (!working) {
       files = [];
+      el("mandateName").value = "";
       say("");
       render();
       if (current === "split") refreshSplitPageCount();
@@ -824,14 +958,18 @@ window.addEventListener("resize", () => {
 
   runBtn.addEventListener("click", async () => {
     if (working) return;
-    if (!window.PDFLib) return say("The PDF library did not load. Check your internet connection and reload the page.", "bad");
+    if (current !== "mandate" && !window.PDFLib) return say("The PDF library did not load. Check your internet connection and reload the page.", "bad");
     working = true;
     render();
     say("Working...");
     try {
       const result = await TOOLS[current].run(files.slice());
-      download(result.bytes, result.name);
-      say("Done: " + result.name + " (" + result.info + ") downloaded.", "ok");
+      if (result.bytes) {
+        download(result.bytes, result.name);
+        say("Done: " + result.name + " (" + result.info + ") downloaded.", "ok");
+      } else {
+        say(result.message, result.type);
+      }
     } catch (e) {
       say(e.message, "bad");
     } finally {
@@ -839,6 +977,164 @@ window.addEventListener("resize", () => {
       render();
     }
   });
+
+  // ===== MANDATES: save a PDF into one or two chosen folders =====
+  const DESTINATIONS = [
+    { id: "representation", label: "Mandats de représentation", path: "N:\\1. COMMON\\GROUPE BBL\\SERVICES BREXIT DOUANE\\MANDATS DE REPRESENTATION" },
+    { id: "regime42", label: "Regime 42", path: "N:\\1. COMMON\\GROUPE BBL\\SERVICES BREXIT DOUANE\\MANDATS RM - regime 42" }
+  ];
+  const canPickFolder = typeof window.showDirectoryPicker === "function";
+  const folderName = path => path.split("\\").pop();
+  const nameInput = el("mandateName");
+
+  // Folder access is remembered in IndexedDB (localStorage cannot hold it)
+  function folderStore(mode, action) {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open("eoriVatMandates", 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("folders");
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const db = open.result, tx = db.transaction("folders", mode), request = action(tx.objectStore("folders"));
+        tx.oncomplete = () => { db.close(); resolve(request.result); };
+        tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    });
+  }
+
+  function showFolder(dest) {
+    dest.state.textContent = !canPickFolder ? "Saving to folders needs Chrome or Edge on a computer."
+      : dest.handle ? "✓ Folder linked: " + dest.handle.name : "No folder linked yet: click Select folder (first time only).";
+    dest.state.className = "dest-state" + (dest.handle ? " ok" : "");
+    dest.pick.textContent = dest.handle ? "Change folder" : "Select folder";
+  }
+
+  async function pickFolder(dest) {
+    if (working) return;
+    try {
+      const handle = await showDirectoryPicker({ id: dest.id, mode: "readwrite" });
+      // The browser only reveals the folder's name, not its full path
+      if (handle.name.toLowerCase() !== folderName(dest.path).toLowerCase() &&
+          !confirm('You selected "' + handle.name + '" but "' + dest.label + '" should be the folder "' + folderName(dest.path) + '".\n\nUse the selected folder anyway?')) return;
+      dest.handle = handle;
+      dest.check.checked = true;
+      try { localStorage.setItem("mandateDest-" + dest.id, "1"); } catch {}
+      showFolder(dest);
+      say("");
+      render();
+      try { await folderStore("readwrite", s => s.put(handle, dest.id)); }
+      catch { say("Folder linked for now, but the browser could not remember it.", "bad"); }
+    } catch (e) {
+      if (e.name !== "AbortError") say("Could not link the folder: " + e.message, "bad");
+    }
+  }
+
+  DESTINATIONS.forEach(dest => {
+    const box = document.createElement("div");
+    box.className = "dest";
+    const label = document.createElement("label");
+    dest.check = document.createElement("input");
+    dest.check.type = "checkbox";
+    dest.check.id = "dest-" + dest.id;
+    try { dest.check.checked = localStorage.getItem("mandateDest-" + dest.id) === "1"; } catch {}
+    dest.check.addEventListener("change", () => {
+      try { localStorage.setItem("mandateDest-" + dest.id, dest.check.checked ? "1" : "0"); } catch {}
+      render();
+    });
+    label.append(dest.check, dest.label);
+    const path = document.createElement("code");
+    path.textContent = dest.path;
+    const row = document.createElement("div");
+    row.className = "dest-row";
+    dest.state = document.createElement("span");
+    dest.state.className = "dest-state";
+    dest.pick = smallButton("Select folder", "Select the folder for " + dest.label, () => pickFolder(dest), !canPickFolder);
+    const copyPath = smallButton("Copy path", "Copy the folder path for " + dest.label, async () => {
+      await copy(dest.path);
+      copyPath.textContent = "Copied";
+      setTimeout(() => { copyPath.textContent = "Copy path"; }, 1500);
+    }, false);
+    dest.pick.className = copyPath.className = "secondary";
+    row.append(dest.state, dest.pick, copyPath);
+    box.append(label, path, row);
+    el("mandateDest").appendChild(box);
+    showFolder(dest);
+    if (canPickFolder) {
+      folderStore("readonly", s => s.get(dest.id))
+        .then(handle => { if (handle && !dest.handle) { dest.handle = handle; showFolder(dest); render(); } })
+        .catch(() => {});
+    }
+  });
+
+  // Builds a valid Windows file name ending in .pdf, or "" if nothing is left
+  function mandateFileName() {
+    const stem = nameInput.value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim()
+      .replace(/(\.pdf)+$/i, "").replace(/^[. ]+|[. ]+$/g, "");
+    if (!stem) return "";
+    return (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(stem) ? "_" + stem : stem) + ".pdf";
+  }
+
+  function mandateReady() {
+    const chosen = DESTINATIONS.filter(d => d.check.checked);
+    return canPickFolder && !!mandateFileName() && chosen.length > 0 && chosen.every(d => d.handle);
+  }
+
+  async function fileExists(folder, name) {
+    try {
+      await folder.getFileHandle(name);
+      return true;
+    } catch (e) {
+      if (e.name === "NotFoundError") return false;
+      if (e.name === "TypeMismatchError") return true;
+      throw e;
+    }
+  }
+
+  async function saveMandate(selected) {
+    const file = selected[0], name = mandateFileName();
+    const chosen = DESTINATIONS.filter(d => d.check.checked);
+
+    // Permission first: the browser only allows this request right after a click
+    for (const dest of chosen) {
+      const options = { mode: "readwrite" };
+      if (await dest.handle.queryPermission(options) === "granted") continue;
+      let answer;
+      try { answer = await dest.handle.requestPermission(options); }
+      catch { throw new Error("One more authorisation is needed. Click Save PDF again."); }
+      if (answer !== "granted") throw new Error('Access to "' + dest.label + '" was not allowed. Nothing was saved.');
+    }
+
+    if (!(await file.slice(0, 1024).text()).includes("%PDF-")) throw new Error('"' + file.name + '" is not a valid PDF. Nothing was saved.');
+    const bytes = await file.arrayBuffer();
+
+    // Check every destination before writing, so nothing is replaced without asking
+    const existing = [];
+    for (const dest of chosen) {
+      try { if (await fileExists(dest.handle, name)) existing.push(dest.label); }
+      catch { throw new Error('Cannot open the folder for "' + dest.label + '". Check that the N: drive is connected. Nothing was saved.'); }
+    }
+    if (existing.length && !confirm('"' + name + '" already exists in:\n- ' + existing.join("\n- ") + "\n\nReplace it?"))
+      return { message: "Cancelled: nothing was saved.", type: "" };
+
+    const report = [];
+    let failures = 0;
+    for (const dest of chosen) {
+      let writer;
+      try {
+        const target = await dest.handle.getFileHandle(name, { create: true });
+        writer = await target.createWritable();
+        await writer.write(bytes);
+        await writer.close();
+        report.push("✓ Saved in " + dest.label + ": " + name);
+      } catch (e) {
+        failures++;
+        if (writer) await writer.abort().catch(() => {});
+        report.push("✕ NOT saved in " + dest.label + ": " + e.message);
+      }
+    }
+    return { message: report.join("\n"), type: failures ? "bad" : "ok" };
+  }
+
+  nameInput.addEventListener("input", () => { say(""); render(); });
 
   // ===== OPEN / CLOSE / MOVE =====
   const mobile = () => window.innerWidth <= 640;
@@ -893,5 +1189,359 @@ window.addEventListener("resize", () => {
 })();
 </script>
 <!-- =================== PDF TOOLS PANEL : END =================== -->
-</body>
-</html>
+
+<!-- =================== VERIFICATION HISTORY : START =================== -->
+<style>
+.hist-toggle{flex:none;height:32px;padding:0 14px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4)}
+.hist-toggle:hover{background:rgba(255,255,255,.28)}
+@media(max-width:480px){header.top{flex-wrap:wrap;padding:12px}.hist-toggle{margin-left:auto}}
+
+.hist{--glass:rgba(232,242,252,.66);--glass-card:rgba(255,255,255,.72);--glass-line:rgba(255,255,255,.85);--hist-sub:#42566b;--hist-link:var(--accent);
+  position:fixed;z-index:102;top:150px;left:max(16px,calc(100vw - 800px));width:min(760px,calc(100vw - 32px));height:min(620px,calc(100vh - 170px));
+  min-width:420px;min-height:300px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);
+  display:flex;flex-direction:column;overflow:hidden;resize:both;border-radius:16px;color:var(--text);
+  border:1px solid rgba(90,180,255,.75);
+  background:linear-gradient(145deg,rgba(0,110,190,.22),rgba(255,255,255,.06) 45%,rgba(0,90,158,.18)),var(--glass);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.35) inset,0 0 18px rgba(0,140,255,.45),0 18px 48px rgba(0,60,120,.35)}
+.hist[hidden]{display:none}
+.hist::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 55%,rgba(255,255,255,.16) 62%,transparent 70%)}
+.hist>*{position:relative}
+.hist-bar{flex:none;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 10px 0 16px;color:#fff;cursor:grab;touch-action:none;user-select:none;
+  background:linear-gradient(100deg,rgba(0,90,158,.94),rgba(0,110,190,.78));border-bottom:1px solid rgba(255,255,255,.35)}
+.hist-bar:active{cursor:grabbing}
+.hist-bar:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.hist-bar svg{flex:none;filter:drop-shadow(0 0 6px rgba(150,215,255,.9))}
+.hist-title{font-size:15px;font-weight:700;letter-spacing:.05em}
+.hist-count{font-size:12px;padding-left:10px;border-left:1px solid rgba(255,255,255,.5);text-transform:uppercase;opacity:.95}
+.hist-ctl{margin-left:auto;display:flex;gap:4px}
+.hist-ctl button{width:34px;height:32px;padding:0;background:transparent;font-size:17px}
+.hist-ctl button:hover{background:rgba(255,255,255,.2)}
+.hist-ctl button:focus-visible{outline-color:#fff}
+.hist-tools{flex:none;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;padding:12px 14px 4px}
+.hist-tools input,.hist-tools select{height:40px;border-radius:9px;border:1px solid var(--glass-line);background:var(--glass-card);color:var(--text);font:inherit}
+.hist-tools input{padding:0 12px}
+.hist-tools input::placeholder{color:var(--hist-sub)}
+.hist-tools select{width:100%;padding:0 8px}
+.hist-tools select option{background:var(--card);color:var(--text)}
+.hist-tools select:focus-visible{outline:2px solid var(--accent)}
+.hist-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:10px 14px;list-style:none;display:flex;flex-direction:column;gap:9px;scrollbar-width:thin;scrollbar-color:var(--accent) transparent}
+.hist-item{flex:none;display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px;border-radius:12px;
+  background:var(--glass-card);border:1px solid var(--glass-line);box-shadow:0 2px 10px rgba(0,60,120,.12);transition:box-shadow .2s}
+.hist-item:hover{box-shadow:0 0 14px rgba(0,140,255,.35)}
+.hist-type{align-self:stretch;display:flex;flex-direction:column;align-items:center;gap:5px;padding-right:12px;border-right:1px solid rgba(0,110,190,.25);font-size:11px;font-weight:700}
+.hist-type i{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(145deg,var(--accent-h),var(--accent));box-shadow:0 0 10px rgba(0,120,220,.4)}
+.hist-info{min-width:0;overflow-wrap:anywhere}
+.hist-num{font-size:16px;font-weight:700}
+.hist-name{font-weight:700;font-size:13px}
+.hist-addr{font-size:13px;color:var(--hist-sub);white-space:pre-line}
+.hist-date{margin-top:4px;font-size:12px;color:var(--hist-sub)}
+.hist-info details{margin-top:4px;font-size:12px}
+.hist-info summary{cursor:pointer;color:var(--hist-link);font-weight:600}
+.hist-info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;margin:6px 0 0}
+.hist-info dt{color:var(--hist-sub)}.hist-info dd{margin:0;white-space:pre-line}
+.hist-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.hist-badge{padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;border:1px solid currentColor}
+.hist-badge.ok{background:var(--okbg);color:var(--okfg)}
+.hist-badge.bad{background:var(--badbg);color:var(--badfg)}
+.hist-actions{display:flex;gap:6px}
+.hist-actions button{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--glass-card);border:1px solid rgba(0,110,190,.3);color:var(--hist-link)}
+.hist-actions button:hover{background:var(--accent-h);color:#fff}
+.hist-actions button.done{background:var(--okbg);color:var(--okfg)}
+.hist-empty{margin:auto;padding:24px;text-align:center;color:var(--hist-sub)}
+.hist-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px 12px 14px;border-top:1px solid var(--glass-line)}
+.hist-stored{font-size:12px;color:var(--hist-sub)}
+.hist-stored.bad{color:var(--badfg);font-weight:700}
+.hist-clear{height:34px;padding:0 14px;border-radius:99px;background:var(--glass-card);border:1px solid var(--hist-link);color:var(--hist-link);font-size:13px}
+.hist-clear:hover{background:var(--accent-h);color:#fff}
+.hist-clear:disabled{cursor:not-allowed;background:transparent;color:var(--hist-sub)}
+.hist.min{height:auto!important;min-height:0;min-width:0;width:360px!important;resize:none}
+.hist.min .hist-tools,.hist.min .hist-list,.hist.min .hist-foot{display:none}
+@media (prefers-color-scheme:dark){.hist{--glass:rgba(20,30,42,.78);--glass-card:rgba(38,51,66,.76);--glass-line:rgba(130,190,255,.22);--hist-sub:#b4c3d4;--hist-link:#8cc8ff}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hist{background:var(--page)}}
+@media(max-width:640px){
+  .hist{top:auto!important;left:8px!important;right:8px;bottom:8px;width:auto!important;height:82vh!important;height:82dvh!important;min-width:0;min-height:0;resize:none}
+  .hist.min{height:auto!important}
+  .hist-bar{cursor:default;touch-action:auto;padding-left:12px;gap:8px}
+  .hist-title{font-size:13px}.hist-count{font-size:10px}
+  .hist-tools{grid-template-columns:minmax(0,1fr) 108px;padding:10px 10px 2px}
+  .hist-tools input,.hist-tools select{font-size:16px}
+  .hist-list{padding:8px 10px}
+  .hist-item{grid-template-columns:minmax(0,1fr);gap:8px}
+  .hist-type{flex-direction:row;border:0;padding:0}
+  .hist-type i{width:28px;height:28px}
+  .hist-side{flex-direction:row;justify-content:space-between;align-items:center}
+}
+</style>
+
+<section class="hist" id="histPanel" role="dialog" aria-label="Verification history" hidden>
+  <div class="hist-bar" id="histHandle" tabindex="0" title="Drag to move (or use the arrow keys)">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 2.8 4.5 5.8v5.5c0 4.6 3.1 8.2 7.5 9.9 4.4-1.7 7.5-5.3 7.5-9.9V5.8L12 2.8Zm-3.2 9.2 2.4 2.4 4.2-4.6"/></svg>
+    <span class="hist-title">VERIFICATION HISTORY</span>
+    <span class="hist-count" id="histCount" aria-live="polite"></span>
+    <span class="hist-ctl">
+      <button type="button" id="histMin" aria-label="Minimize history" title="Minimize">–</button>
+      <button type="button" id="histClose" aria-label="Close history" title="Close">✕</button>
+    </span>
+  </div>
+  <div class="hist-tools">
+    <input type="search" id="histSearch" placeholder="Search by number, company or address..." aria-label="Search history" autocomplete="off" spellcheck="false">
+    <select id="histFilter" aria-label="Filter by number type"><option value="ALL">All types</option><option value="EORI">EORI</option><option value="VAT">VAT</option></select>
+  </div>
+  <ul class="hist-list" id="histList"></ul>
+  <div class="hist-foot">
+    <span class="hist-stored" id="histStored" role="status">Stored on this device</span>
+    <button type="button" class="hist-clear" id="histClear">Clear history</button>
+  </div>
+</section>
+
+<script>
+window.VerificationHistory = (() => {
+  const KEY = "eoriVatHistory.v1";
+  const el = id => document.getElementById(id);
+  const panel = el("histPanel"), handle = el("histHandle"), list = el("histList");
+  const search = el("histSearch"), filter = el("histFilter"), stored = el("histStored");
+  let records = [], saveFailed = false;
+
+  // ===== STORAGE =====
+  const isRecord = r => r && (r.type === "EORI" || r.type === "VAT") && typeof r.number === "string" && (r.status === "VALID" || r.status === "INVALID");
+
+  function load() {
+    if (saveFailed) return; // keep unsaved records in memory
+    let raw = null;
+    try {
+      raw = localStorage.getItem(KEY);
+      const data = JSON.parse(raw || "[]");
+      if (!Array.isArray(data)) throw new Error("Unexpected format");
+      records = data.filter(isRecord);
+    } catch (e) {
+      records = [];
+      // Keep a copy of unreadable data before it can be overwritten
+      try { if (raw) localStorage.setItem(KEY + ".backup", raw); } catch (_) {}
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(records));
+      saveFailed = false;
+    } catch (e) {
+      saveFailed = true;
+    }
+    stored.textContent = saveFailed ? "Not saved: browser storage is blocked or full" : "Stored on this device";
+    stored.classList.toggle("bad", saveFailed);
+  }
+
+  // ===== RECORDING (definitive results only) =====
+  const text = v => v === undefined || v === null ? "" : blank(String(v).replace(/\\n/g, "\n").trim());
+  const first = (...values) => values.map(text).find(Boolean) || "";
+  const SKIP = ["valid", "status", "name", "address", "street", "pc", "city", "country", "traderStreet", "traderPostalCode", "traderCity", "error", "userError", "errorCode", "errorMessage", "faultstring"];
+
+  function extraFields(d) {
+    const extra = {};
+    Object.entries(d).forEach(([key, value]) => {
+      if (SKIP.includes(key) || value === null) return;
+      const v = typeof value === "object" ? JSON.stringify(value) : text(value);
+      if (v && v !== "{}" && v !== "[]") extra[key] = v;
+    });
+    return extra;
+  }
+
+  // Never throws: a history problem must not change a verification result.
+  function record(type, number, isValid, d, name, address) {
+    try {
+      const entry = {
+        type, number,
+        status: isValid ? "VALID" : "INVALID",
+        name: text(name),
+        address: text(address),
+        street: first(d.street, d.traderStreet),
+        postalCode: first(d.pc, d.traderPostalCode),
+        city: first(d.city, d.traderCity),
+        country: text(d.country),
+        checkedAt: new Date().toISOString(),
+        extra: extraFields(d)
+      };
+      load();
+      records = [entry, ...records.filter(r => !(r.type === type && r.number === number))];
+      save();
+      render();
+    } catch (e) {
+      console.error("Verification history:", e);
+    }
+  }
+
+  // ===== DISPLAY =====
+  const fold = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const when = iso => {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  };
+  const ICONS = {
+    VAT: "M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5",
+    EORI: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18",
+    copy: "M9 9h11v11H9zM15 9V4H4v11h5",
+    trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"
+  };
+  function icon(key) {
+    const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
+    Object.entries({ viewBox: "0 0 24 24", width: 19, height: 19, "aria-hidden": "true" }).forEach(([k, v]) => svg.setAttribute(k, v));
+    Object.entries({ d: ICONS[key], fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }).forEach(([k, v]) => path.setAttribute(k, v));
+    svg.appendChild(path);
+    return svg;
+  }
+  function make(tag, className, content) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (content) node.textContent = content; // textContent: service data is never read as HTML
+    return node;
+  }
+  function iconButton(key, label, action) {
+    const b = make("button");
+    b.type = "button";
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    b.appendChild(icon(key));
+    b.addEventListener("click", () => action(b));
+    return b;
+  }
+  const fullAddress = r => r.address || [r.street, [r.postalCode, r.city].filter(Boolean).join(" "), r.country].filter(Boolean).join("\n");
+
+  function card(r) {
+    const li = make("li", "hist-item");
+    const type = make("div", "hist-type"), box = make("i");
+    box.appendChild(icon(r.type));
+    type.append(box, make("span", "", r.type));
+
+    const info = make("div", "hist-info");
+    info.appendChild(make("div", "hist-num", r.number));
+    if (r.name) info.appendChild(make("div", "hist-name", r.name));
+    const address = fullAddress(r);
+    if (address) info.appendChild(make("div", "hist-addr", address.split("\n").filter(Boolean).join(", ")));
+    info.appendChild(make("div", "hist-date", "Checked: " + when(r.checkedAt)));
+
+    const details = [["Street", r.street], ["Postal code", r.postalCode], ["City", r.city], ["Country", r.country], ...Object.entries(r.extra || {})].filter(x => x[1]);
+    if (details.length) {
+      const more = make("details"), dl = make("dl");
+      details.forEach(([k, v]) => dl.append(make("dt", "", k), make("dd", "", String(v))));
+      more.append(make("summary", "", "More details"), dl);
+      info.appendChild(more);
+    }
+
+    const side = make("div", "hist-side"), actions = make("div", "hist-actions");
+    actions.append(
+      iconButton("copy", "Copy number " + r.number, async b => {
+        await copy(r.number);
+        b.classList.add("done");
+        b.title = "Copied";
+        setTimeout(() => { b.classList.remove("done"); b.title = "Copy number " + r.number; }, 1500);
+      }),
+      iconButton("trash", "Delete record " + r.type + " " + r.number, () => {
+        load();
+        records = records.filter(x => !(x.type === r.type && x.number === r.number));
+        save();
+        render();
+      }));
+    side.append(make("span", "hist-badge " + (r.status === "VALID" ? "ok" : "bad"), (r.status === "VALID" ? "✓ " : "✕ ") + r.status), actions);
+    li.append(type, info, side);
+    return li;
+  }
+
+  function render() {
+    const q = fold(search.value), compact = clean(search.value);
+    const shown = records.filter(r =>
+      (filter.value === "ALL" || r.type === filter.value) &&
+      (!q || fold([r.number, r.name, fullAddress(r)].join(" ")).includes(q) || (compact && r.number.includes(compact))));
+    const total = records.length;
+    el("histCount").textContent = total + (total === 1 ? " saved record" : " saved records");
+    toggle.textContent = "History (" + total + ")";
+    el("histClear").disabled = !total;
+    const scroll = list.scrollTop;
+    list.textContent = "";
+    shown.forEach(r => list.appendChild(card(r)));
+    if (!shown.length) list.appendChild(make("li", "hist-empty", total ? "No record matches your search or filter." : "No verification saved yet. VALID and INVALID results will appear here."));
+    list.scrollTop = scroll;
+  }
+
+  // ===== OPEN / MINIMIZE / CLOSE / MOVE =====
+  const mobile = () => window.innerWidth <= 640;
+  const others = [el("floatingPanel"), el("pdfPanel")];
+  const raise = () => { panel.style.zIndex = 102; };
+  panel.addEventListener("pointerdown", raise);
+  others.forEach(p => p.addEventListener("pointerdown", () => { panel.style.zIndex = 99; }));
+
+  const toggle = make("button", "hist-toggle");
+  toggle.type = "button";
+  toggle.setAttribute("aria-controls", "histPanel");
+  document.querySelector("header.top").appendChild(toggle);
+  // Opening PDF Tools brings it above the history window
+  document.querySelector("header.top .pdf-toggle").addEventListener("click", () => { panel.style.zIndex = 99; });
+
+  function place(left, top) {
+    const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+    const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+    panel.style.left = Math.min(Math.max(0, left), maxLeft) + "px";
+    panel.style.top = Math.min(Math.max(0, top), maxTop) + "px";
+  }
+  function keepInView() {
+    if (!mobile() && !panel.hidden) { const r = panel.getBoundingClientRect(); place(r.left, r.top); }
+  }
+  function minimize(on) {
+    panel.classList.toggle("min", on);
+    const b = el("histMin"), label = on ? "Restore history" : "Minimize history";
+    b.textContent = on ? "▢" : "–";
+    b.title = on ? "Restore" : "Minimize";
+    b.setAttribute("aria-label", label);
+    keepInView();
+  }
+  function show(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) { minimize(false); raise(); }
+  }
+  toggle.addEventListener("click", () => show(panel.hidden || panel.classList.contains("min")));
+  el("histClose").addEventListener("click", () => { show(false); toggle.focus(); });
+  el("histMin").addEventListener("click", () => minimize(!panel.classList.contains("min")));
+
+  let drag = null;
+  handle.addEventListener("pointerdown", e => {
+    if (mobile() || e.button !== 0 || e.target.closest("button")) return;
+    const r = panel.getBoundingClientRect();
+    drag = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top };
+    handle.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  handle.addEventListener("pointermove", e => { if (drag && drag.id === e.pointerId) place(e.clientX - drag.dx, e.clientY - drag.dy); });
+  ["pointerup", "pointercancel"].forEach(t => handle.addEventListener(t, () => { drag = null; }));
+  handle.addEventListener("keydown", e => {
+    const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (mobile() || e.target !== handle || !move) return;
+    const r = panel.getBoundingClientRect(), step = e.shiftKey ? 30 : 10;
+    place(r.left + move[0] * step, r.top + move[1] * step);
+    e.preventDefault();
+  });
+  window.addEventListener("resize", () => {
+    if (mobile()) ["left", "top", "width", "height"].forEach(p => panel.style[p] = "");
+    else keepInView();
+  });
+
+  search.addEventListener("input", render);
+  filter.addEventListener("change", render);
+  el("histClear").addEventListener("click", () => {
+    if (!confirm("Delete the whole verification history from this device? This cannot be undone.")) return;
+    records = [];
+    save();
+    render();
+  });
+  // Stay in sync when the page is open in several tabs
+  window.addEventListener("storage", e => { if (e.key === KEY || e.key === null) { load(); render(); } });
+
+  load();
+  show(false);
+  render();
+  return { record };
+})();
+</script>
+<!-- =================== VERIFICATION HISTORY : END =================== -->
+
+</body></html>
